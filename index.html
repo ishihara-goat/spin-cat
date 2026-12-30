@@ -15,6 +15,8 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #cat{width:min(76vw,420px);aspect-ratio:1;display:grid;place-items:center;perspective:900px;pointer-events:none}
 #cat img{width:100%;height:100%;object-fit:contain;grid-area:1/1;display:block}
 #stage:not(.active) .spinning,#stage.active .idle{visibility:hidden}
+#stage.active[data-mode="guri"] .guri.spinning{animation:guri-hop .30s steps(1,end) infinite}
+@keyframes guri-hop{0%,100%{transform:translateY(0)}11%{transform:translateY(-4%)}22%{transform:translateY(-7%)}33%{transform:translateY(-6%)}44%{transform:translateY(-2%)}55%{transform:translateY(3%)}66%{transform:translateY(7%)}77%{transform:translateY(5%)}88%{transform:translateY(2%)}}
 #stage[data-mode="guri"] .meme,#stage[data-mode="meme"] .guri{display:none}
 #hint{position:fixed;top:min(calc(50% + min(38vw,210px) + 5px),calc(100% - env(safe-area-inset-bottom) - clamp(112px,29vw,156px)));left:0;right:0;text-align:center;color:#151515;font-family:"Tap Condensed","Arial Black",sans-serif;font-size:clamp(102px,27vw,144px);font-weight:900;line-height:1.05;letter-spacing:-.015em;transform:skewX(-5deg);pointer-events:none}
 @media (max-height:500px) and (orientation:landscape){#cat{width:min(76vw,420px,55vh)}#hint{top:calc(50% + 27.5vh + 3px);font-size:clamp(58px,18vh,90px)}}
@@ -29,7 +31,7 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 <button id="stage" data-mode="guri" aria-label="長押しして猫を回す">
   <div id="cat">
     <img class="guri idle" src="cat-idle.webp" alt="グリちゃん">
-    <img class="guri spinning" src="cat-spin.webp?v=guri5" alt="" aria-hidden="true">
+    <img class="guri spinning" src="cat-spin.webp?v=guri-fast" alt="" aria-hidden="true">
     <img class="meme idle" src="meme-idle.jpg" alt="元ネタの猫">
     <img class="meme spinning" src="meme-spin.webp" alt="" aria-hidden="true">
   </div>
