@@ -24,7 +24,8 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @keyframes spin{to{transform:rotateY(360deg)}}
 #video{width:min(95vw,660px);max-height:76vh;object-fit:contain;pointer-events:none}
 [hidden]{display:none!important}
-#hint{position:fixed;top:min(calc(50% + min(38vw,210px) + 5px),calc(100% - env(safe-area-inset-bottom) - 52px));left:0;right:0;text-align:center;color:#151515;font-family:"Tap Condensed","Arial Black",sans-serif;font-size:clamp(34px,9vw,48px);font-weight:900;line-height:1.05;letter-spacing:-.015em;transform:skewX(-5deg);pointer-events:none}
+#hint{position:fixed;top:min(calc(50% + min(38vw,210px) + 5px),calc(100% - env(safe-area-inset-bottom) - clamp(112px,29vw,156px)));left:0;right:0;text-align:center;color:#151515;font-family:"Tap Condensed","Arial Black",sans-serif;font-size:clamp(102px,27vw,144px);font-weight:900;line-height:1.05;letter-spacing:-.015em;transform:skewX(-5deg);pointer-events:none}
+@media (max-height:500px) and (orientation:landscape){#cat{width:min(76vw,420px,55vh)}#hint{top:calc(50% + 27.5vh + 3px);font-size:clamp(58px,18vh,90px)}}
 #settings{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:16px;z-index:2;border:0;background:none;font:inherit;font-size:14px;padding:12px;cursor:pointer}
 dialog{max-width:480px;width:calc(100% - 36px);padding:24px;border:1px solid #dedede;background:#fff;color:#111;box-shadow:0 8px 40px #0001}
 dialog::backdrop{background:#0003}
