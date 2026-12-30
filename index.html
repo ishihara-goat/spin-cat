@@ -40,7 +40,7 @@ hr{border:0;border-top:1px solid #ddd;margin:22px 0}
 </head>
 <body>
 <button id="stage" aria-label="長押しして猫を回す">
-  <div id="cat"><img id="idleCat" src="cat-idle.jpg" alt="ミームの猫 Ethel"><img id="spinCat" src="cat-spin.webp" alt="" aria-hidden="true"><img id="image" alt="猫" hidden></div>
+  <div id="cat"><img id="idleCat" src="cat-idle.webp" alt="グレーの猫"><img id="spinCat" src="cat-spin.webp" alt="" aria-hidden="true"><img id="image" alt="猫" hidden></div>
   <video id="video" playsinline loop preload="auto" hidden></video>
   <audio id="audio" loop preload="auto"></audio>
 </button>
@@ -52,12 +52,12 @@ hr{border:0;border-top:1px solid #ddd;margin:22px 0}
 <label for="videoFile">動画（音声付き）</label>
 <input id="videoFile" type="file" accept="video/*">
 <hr>
-<p>猫はミームの素材を使用しています。音楽ファイルだけ追加することもできます。</p>
+<p>音楽ファイルを追加すると、長押ししている間だけ猫と一緒に再生されます。</p>
 <label for="imageFile">猫の静止画</label>
 <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/avif">
 <label for="audioFile">音楽</label>
 <input id="audioFile" type="file" accept="audio/*">
-<p id="message" role="status"></p><p><a href="https://giphy.com/gifs/ztisqLhP99tVSHG136" target="_blank" rel="noopener noreferrer">猫の画像素材：GIPHY</a></p>
+<p id="message" role="status"></p>
 <div class="actions"><button id="clear" type="button">素材を消す</button><button id="close" type="button">閉じる</button></div>
 </dialog>
 <script>
