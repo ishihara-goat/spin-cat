@@ -14,76 +14,63 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #stage:focus-visible{outline:2px solid #666;outline-offset:-4px}
 #cat{width:min(76vw,420px);aspect-ratio:1;display:grid;place-items:center;perspective:900px;pointer-events:none}
 #cat img{width:100%;height:100%;object-fit:contain;grid-area:1/1;display:block}
-#stage.active #image{animation:spin .7s linear infinite}
-#stage:not(.active) #spinCat{visibility:hidden}
-#stage.active:not(.custom-image) #idleCat{visibility:hidden}
-#stage.custom-image #idleCat,#stage.custom-image #spinCat{visibility:hidden}
-#stage.video-mode.active #cat{visibility:hidden}
-#video{grid-area:1/1}
-#cat{grid-area:1/1}
-@keyframes spin{to{transform:rotateY(360deg)}}
-#video{width:min(95vw,660px);max-height:76vh;object-fit:contain;pointer-events:none}
-[hidden]{display:none!important}
+#stage:not(.active) .spinning,#stage.active .idle{visibility:hidden}
+#stage[data-mode="guri"] .meme,#stage[data-mode="meme"] .guri{display:none}
 #hint{position:fixed;top:min(calc(50% + min(38vw,210px) + 5px),calc(100% - env(safe-area-inset-bottom) - clamp(112px,29vw,156px)));left:0;right:0;text-align:center;color:#151515;font-family:"Tap Condensed","Arial Black",sans-serif;font-size:clamp(102px,27vw,144px);font-weight:900;line-height:1.05;letter-spacing:-.015em;transform:skewX(-5deg);pointer-events:none}
 @media (max-height:500px) and (orientation:landscape){#cat{width:min(76vw,420px,55vh)}#hint{top:calc(50% + 27.5vh + 3px);font-size:clamp(58px,18vh,90px)}}
-#settings{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:16px;z-index:2;border:0;background:none;font:inherit;font-size:14px;padding:12px;cursor:pointer}
-dialog{max-width:480px;width:calc(100% - 36px);padding:24px;border:1px solid #dedede;background:#fff;color:#111;box-shadow:0 8px 40px #0001}
-dialog::backdrop{background:#0003}
-h1{font-size:20px;margin:0 0 12px}
-p{font-size:14px;line-height:1.6;color:#555;margin:0 0 20px}
-label{display:block;font-size:15px;margin:16px 0 6px}
-input{display:block;max-width:100%;font:inherit;font-size:14px;line-height:2}
-hr{border:0;border-top:1px solid #ddd;margin:22px 0}
-.actions{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
-.actions button{border:1px solid #222;background:white;color:#111;font:inherit;padding:10px 15px;cursor:pointer}
-.actions button:last-child{background:#111;color:white}
-#message{font-size:13px;color:#555;margin:12px 0 0;min-height:20px}
+#versions{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 16px);left:50%;transform:translateX(-50%);display:flex;gap:24px;white-space:nowrap}
+#versions button{appearance:none;background:#fff;border:0;border-bottom:2px solid transparent;padding:10px 3px;color:#777;font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+#versions button[aria-pressed="true"]{border-color:#141414;color:#141414;font-weight:700}
+#versions button:focus-visible{outline:2px solid #777;outline-offset:3px}
+#stage.active~#hint{opacity:0}
 </style>
 </head>
 <body>
-<button id="stage" aria-label="長押しして猫を回す">
-  <div id="cat"><img id="idleCat" src="cat-idle.webp" alt="グレーの猫"><img id="spinCat" src="cat-spin.webp?v=guri5" alt="" aria-hidden="true"><img id="image" alt="猫" hidden></div>
-  <video id="video" playsinline loop preload="auto" hidden></video>
-  <audio id="audio" loop preload="auto"></audio>
+<button id="stage" data-mode="guri" aria-label="長押しして猫を回す">
+  <div id="cat">
+    <img class="guri idle" src="cat-idle.webp" alt="グリちゃん">
+    <img class="guri spinning" src="cat-spin.webp?v=guri5" alt="" aria-hidden="true">
+    <img class="meme idle" src="meme-idle.jpg" alt="元ネタの猫">
+    <img class="meme spinning" src="meme-spin.webp" alt="" aria-hidden="true">
+  </div>
+  <audio id="audio" src="spin-music.mp3" loop preload="auto"></audio>
 </button>
-<button id="settings" type="button">音源を追加</button>
+<nav id="versions" aria-label="猫のバージョン">
+  <button type="button" data-version="meme" aria-pressed="false">元ネタ版</button>
+  <button type="button" data-version="guri" aria-pressed="true">グリちゃん版</button>
+</nav>
 <div id="hint">TAP!</div>
-<dialog id="dialog">
-<h1>ミームの素材</h1>
-<p>保存済みの猫の動画を選ぶと、長押ししている間だけ映像と音が再生されます。</p>
-<label for="videoFile">動画（音声付き）</label>
-<input id="videoFile" type="file" accept="video/*">
-<hr>
-<p>音楽ファイルを追加すると、長押ししている間だけ猫と一緒に再生されます。</p>
-<label for="imageFile">猫の静止画</label>
-<input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/avif">
-<label for="audioFile">音楽</label>
-<input id="audioFile" type="file" accept="audio/*">
-<p id="message" role="status"></p>
-<div class="actions"><button id="clear" type="button">素材を消す</button><button id="close" type="button">閉じる</button></div>
-</dialog>
 <script>
-const $=id=>document.getElementById(id);
-const stage=$('stage'), video=$('video'), audio=$('audio'), image=$('image'), cat=$('cat'), dialog=$('dialog'), hint=$('hint');
-const state={mode:'image',image:null,audio:null,video:null};
-const urls={}; let held=false, activePointer=null, loading=false;
-const dbPromise=new Promise((resolve,reject)=>{if(!window.indexedDB){reject(new Error('unsupported'));return}const r=indexedDB.open('spin-cat-assets',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
-dbPromise.catch(()=>{});
-async function read(){const db=await dbPromise;return new Promise((resolve,reject)=>{const r=db.transaction('data').objectStore('data').get('assets');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function save(){try{const db=await dbPromise;await new Promise((resolve,reject)=>{const t=db.transaction('data','readwrite');t.objectStore('data').put({...state},'assets');t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)});$('message').textContent='端末内に保存しました。'}catch{$('message').textContent='この画面では使えますが、次回起動時の保存はできませんでした。'}}
-function asset(el,key){if(urls[key])URL.revokeObjectURL(urls[key]);if(state[key]){urls[key]=URL.createObjectURL(state[key]);el.src=urls[key]}else{delete urls[key];el.removeAttribute('src')}if(el===audio||el===video)el.load()}
-function render(){stop();asset(video,'video');asset(image,'image');asset(audio,'audio');const isVideo=state.mode==='video'&&!!state.video;stage.classList.toggle('video-mode',isVideo);stage.classList.toggle('custom-image',!!state.image);video.hidden=true;image.hidden=!state.image;hint.textContent='TAP!';$('settings').textContent=isVideo||state.image||state.audio?'素材を変更':'音源を追加'}
-function stop(){held=false;activePointer=null;stage.classList.remove('active');video.pause();video.hidden=true;audio.pause();hint.style.opacity='1'}
-function start(){if(held||dialog.open||loading)return;held=true;stage.classList.add('active');hint.style.opacity='0';const media=state.mode==='video'&&state.video?video:state.audio?audio:null;if(media===video)video.hidden=false;if(media)media.play().then(()=>{if(!held)media.pause()}).catch(()=>{if(held){stop();hint.textContent='再生できません。素材を確認してください'}})}
-stage.addEventListener('pointerdown',e=>{if(e.button!==0||held||loading)return;e.preventDefault();activePointer=e.pointerId;try{stage.setPointerCapture(e.pointerId)}catch{}start()});
+const stage=document.getElementById('stage'),audio=document.getElementById('audio');
+const buttons=[...document.querySelectorAll('[data-version]')];
+let held=false,activePointer=null;
+function stop(){held=false;activePointer=null;stage.classList.remove('active');audio.pause()}
+function start(){if(held)return;held=true;stage.classList.add('active');audio.play().then(()=>{if(!held)audio.pause()}).catch(()=>{})}
+function selectVersion(mode){
+ if(!['guri','meme'].includes(mode))return;
+ stop();stage.dataset.mode=mode;
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.version===mode));
+ try{localStorage.setItem('spin-cat-version',mode)}catch{}
+}
+for(const b of buttons)b.addEventListener('click',()=>selectVersion(b.dataset.version));
+try{selectVersion(localStorage.getItem('spin-cat-version')||'guri')}catch{}
+stage.addEventListener('pointerdown',e=>{if(e.button!==0||held)return;e.preventDefault();activePointer=e.pointerId;try{stage.setPointerCapture(e.pointerId)}catch{}start()});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{if(activePointer===e.pointerId)stop()});
-window.addEventListener('pointerup',e=>{if(activePointer===e.pointerId)stop()});window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-stage.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();start()}});stage.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();stop()}});stage.addEventListener('contextmenu',e=>e.preventDefault());
-$('settings').onclick=()=>{stop();dialog.showModal()};
-$('close').onclick=()=>dialog.close();
-for(const key of ['video','image','audio'])$(key+'File').onchange=async e=>{const file=e.target.files[0];if(!file)return;state[key]=file;state.mode=key==='video'?'video':'image';render();await save();e.target.value=''};
-$('clear').onclick=async()=>{Object.assign(state,{mode:'image',image:null,audio:null,video:null});render();await save()};
-loading=true;read().then(data=>{if(data)Object.assign(state,data)}).catch(()=>{}).finally(()=>{render();loading=false;if(!state.video&&!state.image&&!state.audio)$('settings').textContent='音源を追加'});
+window.addEventListener('pointerup',e=>{if(activePointer===e.pointerId)stop()});
+window.addEventListener('blur',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+stage.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();start()}});
+stage.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();stop()}});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+// Reuse an audio file the user previously selected, if available on this origin.
+try{
+ const req=indexedDB.open('spin-cat-assets',1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('data');
+ req.onsuccess=()=>{
+  const db=req.result,read=db.transaction('data').objectStore('data').get('assets');
+  read.onsuccess=()=>{if(read.result?.audio instanceof Blob&&!held){audio.src=URL.createObjectURL(read.result.audio);audio.load()}db.close()};
+ };
+}catch{}
 </script>
 </body>
 </html>

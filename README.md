@@ -10,13 +10,13 @@ Cloudflare Pages（https://guri-spin.pages.dev/）で静的ファイルを配信
 flowchart LR
     A[GitHub main] --> B[Cloudflare Pages]
     B --> C[ブラウザ]
-    C --> D[静止画・回転アニメーション]
-    C --> E[ユーザーの音楽・動画]
-    E --> F[(IndexedDB)]
+    C --> D[元ネタ版]
+    C --> E[グリちゃん版]
+    C --> F[音楽]
 ```
 
-- `index.html`: 表示・長押し判定・ローカル素材の読み込み
-- `cat-idle.webp`: 提供された猫の写真を参考に生成した停止中の素材
-- `cat-spin.webp`: 同じ猫をモデルに生成した5フレーム・約16fps・1周0.32秒の香箱座り回転アニメーション
-- 音楽: 標準音源なし。画面の「音源を追加」で手元の音声を読み込み、端末内に保存します。
-- 素材: ユーザー提供の写真を参考にAIで生成。元写真・室内の背景は公開しません。
+- `index.html`: バージョン選択、長押し判定、再生制御
+- `meme-idle.jpg` / `meme-spin.webp`: 元ネタ版の停止・回転素材。[GIPHYのSpinning Cat](https://giphy.com/gifs/ztisqLhP99tVSHG136)。猫の素材の権利は元の権利者に帰属します。
+- `cat-idle.webp` / `cat-spin.webp`: グリちゃん版の停止・回転素材（回転は5フレーム・約16fps・1周0.32秒）。提供写真を参考にAIで生成。元写真や室内背景は公開しません。
+- `spin-music.mp3`: オリジナルの短いダンスループ。元ネタの楽曲は同梱しません。以前登録した端末内の音源があれば引き続き利用します。
+- 最後に選択したバージョンは端末内のlocalStorageに記憶します。
