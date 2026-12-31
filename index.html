@@ -45,9 +45,66 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 <script>
 const stage=document.getElementById('stage'),audio=document.getElementById('audio');
 const buttons=[...document.querySelectorAll('[data-version]')];
-let held=false,activePointer=null;
-function stop(){held=false;activePointer=null;stage.classList.remove('active');audio.pause()}
-function start(){if(held)return;held=true;stage.classList.add('active');audio.play().then(()=>{if(!held)audio.pause()}).catch(()=>{})}
+let held=false,activePointer=null,hasStarted=false;
+let generation=0,context=null,bufferPromise=null,playing=null,offset=0;
+let trackBytes=fetch(audio.src).then(r=>{if(!r.ok)throw Error('Audio download failed');return r.arrayBuffer()});
+trackBytes.catch(()=>{});
+// Prepare one continuous loop in memory; no network or media seeking at a wrap.
+function seamlessBuffer(input){
+ const overlap=Math.min(Math.round(input.sampleRate*.008),Math.floor(input.length/4));
+ if(overlap<2)return input;
+ const length=input.length-overlap;
+ const output=context.createBuffer(input.numberOfChannels,length,input.sampleRate);
+ for(let ch=0;ch<input.numberOfChannels;ch++){
+  const a=input.getChannelData(ch),b=output.getChannelData(ch);
+  b.set(a.subarray(overlap,length),0);
+  for(let i=0;i<overlap;i++){
+   const t=i/(overlap-1),w=.5-.5*Math.cos(Math.PI*t);
+   b[length-overlap+i]=a[length+i]*(1-w)+a[i]*w;
+  }
+ }
+ return output;
+}
+function startFallback(id){
+ if(!held||id!==generation)return;
+ audio.play().then(()=>{if(!held||id!==generation)audio.pause()}).catch(()=>{});
+}
+function startSound(id){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){startFallback(id);return}
+ try{
+  context=context||new AC();
+  // Resume synchronously inside the original touch gesture, including on iOS.
+  const resumed=context.resume();
+  if(!bufferPromise)bufferPromise=trackBytes.then(bytes=>context.decodeAudioData(bytes.slice(0))).then(seamlessBuffer);
+  Promise.all([resumed,bufferPromise]).then(([,buffer])=>{
+   if(!held||id!==generation)return;
+   const source=context.createBufferSource(),gain=context.createGain(),now=context.currentTime;
+   source.buffer=buffer;source.loop=true;source.loopStart=0;source.loopEnd=buffer.duration;
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.004);
+   source.connect(gain);gain.connect(context.destination);
+   const position=offset%buffer.duration;
+   source.start(now,position);
+   playing={source,gain,started:now,position,duration:buffer.duration};
+   source.onended=()=>{source.disconnect();gain.disconnect()};
+  }).catch(()=>{bufferPromise=null;startFallback(id)});
+ }catch{startFallback(id)}
+}
+function stop(){
+ held=false;activePointer=null;generation++;
+ stage.classList.remove('active');audio.pause();
+ if(playing){
+  const {source,gain,started,position,duration}=playing,now=context.currentTime;
+  offset=(position+Math.max(0,now-started))%duration;
+  gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now);
+  gain.gain.linearRampToValueAtTime(0,now+.004);source.stop(now+.004);playing=null;
+ }
+}
+function start(){
+ if(held)return;
+ hasStarted=true;held=true;stage.classList.add('active');
+ startSound(++generation);
+}
 function selectVersion(mode){
  if(!['guri','meme'].includes(mode))return;
  stop();stage.dataset.mode=mode;
@@ -70,7 +127,7 @@ try{
  req.onupgradeneeded=()=>req.result.createObjectStore('data');
  req.onsuccess=()=>{
   const db=req.result,read=db.transaction('data').objectStore('data').get('assets');
-  read.onsuccess=()=>{if(read.result?.audio instanceof Blob&&!held){audio.src=URL.createObjectURL(read.result.audio);audio.load()}db.close()};
+  read.onsuccess=()=>{if(read.result?.audio instanceof Blob&&!hasStarted){const file=read.result.audio;audio.src=URL.createObjectURL(file);audio.load();trackBytes=file.arrayBuffer();trackBytes.catch(()=>{});bufferPromise=null;offset=0}db.close()};
  };
 }catch{}
 </script>
